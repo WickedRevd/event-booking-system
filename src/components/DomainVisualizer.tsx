@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Calendar, Ticket, Users, ListOrdered, Plus, XCircle, ArrowUpCircle, MapPin, Clock, Tag } from "lucide-react";
 import { CoreSystem, seedDemoEvents } from "@/core/domain";
 import { isErr } from "@/core/types";
-import type { Event, Booking, WaitlistEntry, LogEntry, LogLevel } from "@/core/types";
+import type { Event, Booking, WaitlistEntry, LogLevel } from "@/core/types";
 
 // Singleton system for the visualizer
 let _system: CoreSystem | null = null;

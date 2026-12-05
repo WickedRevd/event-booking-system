@@ -7,7 +7,6 @@ import type {
   Booking,
   WaitlistEntry,
   Result,
-  DomainError,
   EventStatus,
 } from "./types";
 import { isErr } from "./types";
