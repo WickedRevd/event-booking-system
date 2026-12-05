@@ -4,9 +4,9 @@ import { Activity, Terminal, FileText, GitBranch, Sun, Moon, ShieldCheck, Zap } 
 import DomainVisualizer from "@/components/DomainVisualizer";
 import TerminalLogs from "@/components/TerminalLogs";
 
-type Tab = "visualizer" | "terminal" | "docs";
+import dsaLogo from "@/assets/images/dsa_group40_logo_1796467976433.jpg";
 
-const LOGO_SRC = "/assets/aistudio/G_B_ace16a3c.png";
+type Tab = "visualizer" | "terminal" | "docs";
 
 const TABS: { id: Tab; label: string; icon: typeof Activity }[] = [
   { id: "visualizer", label: "Domain Sandbox", icon: Activity },
@@ -19,17 +19,18 @@ function DocsPanel() {
     <div className="max-w-none space-y-6 pb-6">
       <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center gap-4">
         <img
-          src={LOGO_SRC}
-          alt="GIG AND BITES RESOURCES Logo"
+          src={dsaLogo}
+          alt="DSA Group 40 Project Logo"
+          referrerPolicy="no-referrer"
           className="w-20 h-20 rounded-xl object-cover border border-emerald-500/30 shrink-0"
         />
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
             <GitBranch size={18} className="text-emerald-600 dark:text-emerald-400" />
-            GIG AND BITES RESOURCES — Build 1: Core Domain &amp; Scaffolding
+            DSA Group 40 Project — Build 1: Core Domain &amp; Scaffolding
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Event Booking &amp; Ticket Management System — Innovating Today for a Smarter Tomorrow
+            Event Booking &amp; Ticket Management System — Pure TypeScript Core Domain &amp; FIFO Waitlist Engine
           </p>
         </div>
       </div>
@@ -145,13 +146,14 @@ export default function App() {
         <header className="border-b border-slate-200 dark:border-slate-800/80 px-5 py-3 flex items-center gap-4 shrink-0 bg-white/80 dark:bg-slate-950">
           <div className="flex items-center gap-3">
             <img
-              src={LOGO_SRC}
-              alt="GIG AND BITES RESOURCES Logo"
+              src={dsaLogo}
+              alt="DSA Group 40 Project Logo"
+              referrerPolicy="no-referrer"
               className="w-9 h-9 rounded-lg object-cover border border-emerald-500/30 shrink-0"
             />
             <div>
               <h1 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
-                GIG AND BITES RESOURCES
+                DSA Group 40 Project
               </h1>
               <p className="text-[10px] text-slate-500 leading-tight">
                 Event Booking System — Core Domain Engine
@@ -239,7 +241,7 @@ export default function App() {
 
         {/* Footer */}
         <footer className="px-5 py-2 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-600 shrink-0">
-          <span>GIG AND BITES RESOURCES — Event Booking System</span>
+          <span>DSA Group 40 Project — Event Booking System</span>
           <span className="font-mono">src/core/domain.ts | EventManager + BookingEngine + WaitlistEngine</span>
         </footer>
       </div>

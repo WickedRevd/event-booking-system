@@ -183,7 +183,7 @@ export default function TerminalLogs() {
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
           </div>
           <span className="text-xs text-slate-400 font-mono ml-2">
-            gig-and-bites@event-booking:~
+            dsa-group-40@event-booking:~
           </span>
           {isRunning && (
             <motion.span

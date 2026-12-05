@@ -23,7 +23,7 @@ export function runFullDemoJourney(): LogEntry[] {
   const logs: LogEntry[] = [];
   const system = new CoreSystem();
 
-  logs.push(createLog("system", "═══ GIG AND BITES RESOURCES — DEMO JOURNEY ═══"));
+  logs.push(createLog("system", "═══ DSA GROUP 40 PROJECT — DEMO JOURNEY ═══"));
   logs.push(createLog("info", "Initializing CoreSystem with EventManager, BookingEngine, WaitlistEngine..."));
 
   // Seed events

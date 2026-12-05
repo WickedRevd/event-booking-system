@@ -97,8 +97,8 @@ The template includes dark mode support through Tailwind's `dark:` classes and C
 
 Feel free to submit issues and enhancement requests!
 
-**⚡ Powered by GIG AND BITES RESOURCES** — Event Booking & Ticket Management System.
+**⚡ Powered by DSA Group 40 Project** — Event Booking & Ticket Management System.
 
 ---
 
-Built by **GIG AND BITES RESOURCES**.
+Built by **DSA Group 40 Project**.
