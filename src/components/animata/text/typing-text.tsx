@@ -189,6 +189,7 @@ function useTypingEndpoint(
       }, waitTime);
       return () => clearTimeout(timeout);
     }
+    return;
   }, [atEnd, atStart, direction, repeat, waitTime, setDirection, onCompleteRef, completedRef]);
 }
 

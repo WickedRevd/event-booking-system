@@ -66,6 +66,7 @@ export type DomainError =
   | { code: "BOOKING_ALREADY_CANCELLED"; message: string }
   | { code: "WAITLIST_EMPTY"; message: string }
   | { code: "INVALID_QUANTITY"; message: string }
+  | { code: "INVALID_INPUT"; message: string }
   | { code: "TIER_SOLD_OUT"; message: string }
   | { code: "EVENT_SOLD_OUT"; message: string };
 

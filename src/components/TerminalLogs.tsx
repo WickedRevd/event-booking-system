@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Terminal, Play, Zap, Copy, Check, Trash2, ShieldCheck } from "lucide-react";
+import { Terminal, Play, Zap, Copy, Check, Trash2, ShieldCheck, Square } from "lucide-react";
 import { runFullDemoJourney, runCapacityBenchmark, runQuickValidation } from "@/core/demo";
 import type { LogEntry, LogLevel } from "@/core/types";
 
@@ -40,7 +40,6 @@ export default function TerminalLogs() {
     scrollToBottom();
   }, [logs, scrollToBottom]);
 
-  // Clean up interval on unmount
   useEffect(() => {
     return () => {
       if (intervalRef.current) {
@@ -49,8 +48,15 @@ export default function TerminalLogs() {
     };
   }, []);
 
+  const stopStream = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    setIsRunning(false);
+  }, []);
+
   const streamLogs = useCallback((newLogs: LogEntry[]) => {
-    // Clear any existing interval before starting a new stream
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
     }
@@ -59,7 +65,7 @@ export default function TerminalLogs() {
     let i = 0;
     intervalRef.current = setInterval(() => {
       if (i < newLogs.length) {
-        const entry = newLogs[i]; // Capture synchronously before dispatching state update
+        const entry = newLogs[i];
         setLogs((prev) => [...prev, entry]);
         i++;
       } else {
@@ -90,14 +96,22 @@ export default function TerminalLogs() {
   const handleCopy = async () => {
     const text = logs
       .filter(Boolean)
-      .map((l) => `[${l?.timestamp ?? ""}] ${l?.message ?? ""}`)
-      .join(String.fromCharCode(10));
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+      .map((l) => `[${l.timestamp}] ${l.message}`)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API may be blocked in restricted iframe contexts
+      setCopied(false);
+    }
   };
 
-  const handleClear = () => setLogs([]);
+  const handleClear = () => {
+    stopStream();
+    setLogs([]);
+  };
 
   return (
     <div className="flex flex-col h-full gap-4">
@@ -130,19 +144,29 @@ export default function TerminalLogs() {
           <ShieldCheck size={14} />
           Validate Invariants
         </motion.button>
+        {isRunning && (
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            onClick={stopStream}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition-colors"
+          >
+            <Square size={12} />
+            Stop
+          </motion.button>
+        )}
         <div className="flex-1" />
         <button
           onClick={handleCopy}
           disabled={logs.length === 0}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs text-slate-400 hover:text-white hover:bg-slate-700 transition-colors disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-40"
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? "Copied" : "Copy"}
         </button>
         <button
           onClick={handleClear}
-          disabled={logs.length === 0}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs text-slate-400 hover:text-rose-400 hover:bg-slate-700 transition-colors disabled:opacity-40"
+          disabled={logs.length === 0 && !isRunning}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-40"
         >
           <Trash2 size={12} />
           Clear
@@ -150,7 +174,7 @@ export default function TerminalLogs() {
       </div>
 
       {/* Terminal Body */}
-      <div className="flex-1 min-h-0 rounded-xl border border-slate-700/50 bg-slate-950 overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 rounded-xl border border-slate-300 dark:border-slate-700/50 bg-slate-950 overflow-hidden flex flex-col">
         {/* Terminal Header */}
         <div className="flex items-center gap-2 px-4 py-2.5 bg-slate-900/80 border-b border-slate-700/50">
           <div className="flex gap-1.5">
@@ -159,7 +183,7 @@ export default function TerminalLogs() {
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
           </div>
           <span className="text-xs text-slate-400 font-mono ml-2">
-            core-domain@build-1:~
+            gig-and-bites@event-booking:~
           </span>
           {isRunning && (
             <motion.span
@@ -186,18 +210,18 @@ export default function TerminalLogs() {
           <AnimatePresence initial={false}>
             {logs.filter(Boolean).map((log) => (
               <motion.div
-                key={log?.id}
+                key={log.id}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
                 className="flex gap-2 py-0.5"
               >
                 <span className="text-slate-600 shrink-0">
-                  {log?.timestamp ? log.timestamp.slice(11, 23) : ""}
+                  {log.timestamp ? log.timestamp.slice(11, 23) : ""}
                 </span>
-                <span className={`shrink-0 w-4 text-center ${LEVEL_COLORS[log?.level] ?? "text-slate-300"}`}>
-                  {LEVEL_ICONS[log?.level] ?? "→"}
+                <span className={`shrink-0 w-4 text-center ${LEVEL_COLORS[log.level] ?? "text-slate-300"}`}>
+                  {LEVEL_ICONS[log.level] ?? "→"}
                 </span>
-                <span className={LEVEL_COLORS[log?.level] ?? "text-slate-300"}>{log?.message ?? ""}</span>
+                <span className={LEVEL_COLORS[log.level] ?? "text-slate-300"}>{log.message}</span>
               </motion.div>
             ))}
           </AnimatePresence>

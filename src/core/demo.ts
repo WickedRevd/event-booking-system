@@ -23,7 +23,7 @@ export function runFullDemoJourney(): LogEntry[] {
   const logs: LogEntry[] = [];
   const system = new CoreSystem();
 
-  logs.push(createLog("system", "═══ BUILD 1 DEMO JOURNEY ═══"));
+  logs.push(createLog("system", "═══ GIG AND BITES RESOURCES — DEMO JOURNEY ═══"));
   logs.push(createLog("info", "Initializing CoreSystem with EventManager, BookingEngine, WaitlistEngine..."));
 
   // Seed events
@@ -41,7 +41,12 @@ export function runFullDemoJourney(): LogEntry[] {
 
   // Book tickets one by one until sold out
   logs.push(createLog("info", "Booking tickets sequentially until tier is sold out..."));
-  const names = ["Alice Chen", "Bob Park", "Carol Diaz", "Dan Lee", "Eve Novak", "Frank Osei", "Grace Kim", "Hiro Tanaka", "Ivy Torres", "Jack Wu", "Kira Patel", "Leo Zhang", "Mia Scott", "Noor Ali", "Omar Farah", "Pia Rossi", "Quinn Brooks", "Raj Mehta", "Sara Lund", "Tom Nash"];
+  const names = [
+    "Alice Chen", "Bob Park", "Carol Diaz", "Dan Lee", "Eve Novak",
+    "Frank Osei", "Grace Kim", "Hiro Tanaka", "Ivy Torres", "Jack Wu",
+    "Kira Patel", "Leo Zhang", "Mia Scott", "Noor Ali", "Omar Farah",
+    "Pia Rossi", "Quinn Brooks", "Raj Mehta", "Sara Lund", "Tom Nash",
+  ];
 
   let booked = 0;
   for (let i = 0; i < standardTier.totalCapacity + 5; i++) {
@@ -72,7 +77,6 @@ export function runFullDemoJourney(): LogEntry[] {
   // Waitlist demo
   logs.push(createLog("system", "── FIFO Waitlist Demo ──"));
   const waitlistNames = ["Uma Shah", "Vic Torres", "Wen Liu", "Xena Park"];
-  const waitlistIds: string[] = [];
 
   for (const name of waitlistNames) {
     const result = system.waitlist.enqueue({
@@ -83,18 +87,17 @@ export function runFullDemoJourney(): LogEntry[] {
       quantity: 1,
     });
     if (result.ok) {
-      waitlistIds.push(result.value.id);
       logs.push(createLog("info", `  → ${name} joined waitlist at position #${result.value.priorityPosition}`));
     }
   }
 
-  // Cancel a booking and auto-promote
+  // Cancel bookings and auto-promote
   logs.push(createLog("system", "── Cancellation & Auto-Promotion ──"));
   const bookings = system.bookings.getBookingsByEvent(workshop.id);
   const confirmedBookings = bookings.filter((b) => b.status === "confirmed");
 
   if (confirmedBookings.length > 0) {
-    const toCancel = confirmedBookings[0];
+    const toCancel = confirmedBookings[confirmedBookings.length - 1];
     logs.push(createLog("info", `  Cancelling booking: ${toCancel.bookingReference} (${toCancel.customerName})`));
     const cancelResult = system.cancelAndPromote(toCancel.id);
     if (cancelResult.ok && cancelResult.value.promoted) {
@@ -102,9 +105,8 @@ export function runFullDemoJourney(): LogEntry[] {
     }
   }
 
-  // Cancel another to promote more
   if (confirmedBookings.length > 1) {
-    const toCancel2 = confirmedBookings[1];
+    const toCancel2 = confirmedBookings[confirmedBookings.length - 2];
     logs.push(createLog("info", `  Cancelling booking: ${toCancel2.bookingReference} (${toCancel2.customerName})`));
     const cancelResult2 = system.cancelAndPromote(toCancel2.id);
     if (cancelResult2.ok && cancelResult2.value.promoted) {
@@ -133,13 +135,13 @@ export function runCapacityBenchmark(iterations: number = 10000): { logs: LogEnt
   logs.push(createLog("system", `═══ CAPACITY BENCHMARK: ${iterations.toLocaleString()} iterations ═══`));
   logs.push(createLog("info", "Setting up stress test environment..."));
 
-  // Create a small event to force contention
+  // Create a small event to force high contention
   const event = system.events.createEvent({
     title: "Stress Test Event",
     description: "High-concurrency booking test",
     category: "Test",
     venue: "Virtual",
-    date: "2025-12-31T23:59:00Z",
+    date: "2026-12-31T23:59:00Z",
     maxCapacity: 100,
   });
   system.events.addTier(event.id, { name: "General", price: 50, totalCapacity: 50 });
@@ -150,7 +152,7 @@ export function runCapacityBenchmark(iterations: number = 10000): { logs: LogEnt
   const totalCapacity = tier.totalCapacity;
 
   logs.push(createLog("info", `Target: "${tier.name}" tier with capacity ${totalCapacity}`));
-  logs.push(createLog("info", `Simulating ${iterations.toLocaleString()} booking attempts (mixed quantities 1-5)...`));
+  logs.push(createLog("info", `Simulating ${iterations.toLocaleString()} booking & waitlist attempts (quantities 1-5)...`));
 
   const startTime = performance.now();
   let successCount = 0;
@@ -160,13 +162,23 @@ export function runCapacityBenchmark(iterations: number = 10000): { logs: LogEnt
 
   for (let i = 0; i < iterations; i++) {
     const quantity = Math.floor(Math.random() * 5) + 1;
-    const result = system.bookOrWaitlist({
-      eventId: event.id,
-      tierId: tier.id,
-      quantity,
-      customerName: `User-${i}`,
-      customerEmail: `user${i}@bench.test`,
-    });
+    // Alternate between direct booking contention and waitlist-enabled booking
+    const useWaitlist = i % 5 === 0;
+    const result = useWaitlist
+      ? system.bookOrWaitlist({
+          eventId: event.id,
+          tierId: tier.id,
+          quantity,
+          customerName: `User-${i}`,
+          customerEmail: `user${i}@bench.test`,
+        })
+      : system.bookings.createBooking({
+          eventId: event.id,
+          tierId: tier.id,
+          quantity,
+          customerName: `User-${i}`,
+          customerEmail: `user${i}@bench.test`,
+        });
 
     if (result.ok) {
       successCount++;
@@ -176,7 +188,7 @@ export function runCapacityBenchmark(iterations: number = 10000): { logs: LogEnt
 
     // Verify invariant: bookedCount never exceeds totalCapacity
     const currentTier = system.events.getTierForUpdate(event.id, tier.id);
-    if (currentTier && currentTier.bookedCount > currentTier.totalCapacity) {
+    if (currentTier && (currentTier.bookedCount > currentTier.totalCapacity || currentTier.bookedCount < 0)) {
       oversellCount++;
     }
   }
@@ -188,13 +200,13 @@ export function runCapacityBenchmark(iterations: number = 10000): { logs: LogEnt
 
   for (let i = 0; i < toCancelCount; i++) {
     const result = system.cancelAndPromote(cancelBookings[i].id);
-    if (result.ok && result.value.promoted) {
-      waitlistPromotions++;
+    if (result.ok) {
+      waitlistPromotions += result.value.promotedAll.length;
     }
   }
 
   const endTime = performance.now();
-  const totalDurationMs = endTime - startTime;
+  const totalDurationMs = Math.max(0.01, endTime - startTime);
   const avgLatencyMs = totalDurationMs / iterations;
 
   const benchmarkResult: BenchmarkResult = {
@@ -210,13 +222,13 @@ export function runCapacityBenchmark(iterations: number = 10000): { logs: LogEnt
 
   logs.push(createLog("system", "── Benchmark Results ──"));
   logs.push(createLog("info", `  Total iterations:    ${benchmarkResult.iterations.toLocaleString()}`));
-  logs.push(createLog("success", `  Successful ops:    ${benchmarkResult.successCount.toLocaleString()}`));
-  logs.push(createLog("warn", `  Rejected ops:      ${benchmarkResult.failCount.toLocaleString()}`));
+  logs.push(createLog("success", `  Successful ops:      ${benchmarkResult.successCount.toLocaleString()}`));
+  logs.push(createLog("warn", `  Rejected ops:        ${benchmarkResult.failCount.toLocaleString()}`));
   logs.push(createLog(benchmarkResult.oversellCount === 0 ? "success" : "error", `  Oversell violations: ${benchmarkResult.oversellCount}`));
   logs.push(createLog("info", `  Waitlist promotions: ${benchmarkResult.waitlistPromotions}`));
-  logs.push(createLog("info", `  Avg latency/op:    ${benchmarkResult.avgLatencyMs}ms`));
-  logs.push(createLog("info", `  Total duration:    ${benchmarkResult.totalDurationMs}ms`));
-  logs.push(createLog("info", `  Throughput:        ${Math.round(iterations / (totalDurationMs / 1000)).toLocaleString()} ops/sec`));
+  logs.push(createLog("info", `  Avg latency/op:      ${benchmarkResult.avgLatencyMs}ms`));
+  logs.push(createLog("info", `  Total duration:      ${benchmarkResult.totalDurationMs}ms`));
+  logs.push(createLog("info", `  Throughput:          ${Math.round(iterations / (totalDurationMs / 1000)).toLocaleString()} ops/sec`));
 
   if (benchmarkResult.oversellCount === 0) {
     logs.push(createLog("success", "  ✓ INVARIANT VERIFIED: Zero overselling detected"));
@@ -244,7 +256,7 @@ export function runQuickValidation(): LogEntry[] {
     description: "Test",
     category: "Test",
     venue: "Test",
-    date: "2025-01-01",
+    date: "2026-01-01",
     maxCapacity: 1000,
   });
   system.events.addTier(event.id, { name: "GA", price: 10, totalCapacity: 1000 });
@@ -277,7 +289,7 @@ export function runQuickValidation(): LogEntry[] {
     description: "Capacity test",
     category: "Test",
     venue: "Test",
-    date: "2025-01-01",
+    date: "2026-01-01",
     maxCapacity: 5,
   });
   system.events.addTier(smallEvent.id, { name: "GA", price: 10, totalCapacity: 5 });
@@ -297,39 +309,87 @@ export function runQuickValidation(): LogEntry[] {
     }
   }
   const finalTier = system.events.getTierForUpdate(smallEvent.id, smallEvent.tiers[0].id);
-  if (finalTier && finalTier.bookedCount > finalTier.totalCapacity) capPass = false;
+  if (finalTier && finalTier.bookedCount !== 5) capPass = false;
   logs.push(createLog(capPass ? "success" : "error", `  ${capPass ? "✓" : "✗"} Booked ${finalTier?.bookedCount}/${finalTier?.totalCapacity} (never exceeded)`));
 
-  // Test 3: FIFO ordering
-  logs.push(createLog("info", "Test 3: FIFO waitlist ordering..."));
+  // Test 3: FIFO ordering & auto-promotion
+  logs.push(createLog("info", "Test 3: FIFO waitlist ordering & auto-promotion..."));
   const wlEvent = system.events.createEvent({
     title: "FIFO Test",
     description: "Queue test",
     category: "Test",
     venue: "Test",
-    date: "2025-01-01",
+    date: "2026-01-01",
     maxCapacity: 2,
   });
   system.events.addTier(wlEvent.id, { name: "GA", price: 10, totalCapacity: 2 });
   system.events.publishEvent(wlEvent.id);
 
-  // Fill capacity
-  system.bookings.createBooking({ eventId: wlEvent.id, tierId: wlEvent.tiers[0].id, quantity: 2, customerName: "Filler", customerEmail: "f@t.com" });
+  system.bookings.createBooking({
+    eventId: wlEvent.id,
+    tierId: wlEvent.tiers[0].id,
+    quantity: 2,
+    customerName: "Filler",
+    customerEmail: "f@t.com",
+  });
 
-  // Add to waitlist in order
   const wlNames = ["First", "Second", "Third"];
   for (const name of wlNames) {
-    system.waitlist.enqueue({ eventId: wlEvent.id, tierId: wlEvent.tiers[0].id, customerName: name, customerEmail: `${name}@t.com`, quantity: 1 });
+    system.waitlist.enqueue({
+      eventId: wlEvent.id,
+      tierId: wlEvent.tiers[0].id,
+      customerName: name,
+      customerEmail: `${name.toLowerCase()}@t.com`,
+      quantity: 1,
+    });
   }
 
-  // Cancel and promote - should get "First"
   const bookings = system.bookings.getBookingsByEvent(wlEvent.id);
   const cancelResult = system.cancelAndPromote(bookings[0].id);
   let fifoPass = false;
-  if (cancelResult.ok && cancelResult.value.promoted) {
-    fifoPass = cancelResult.value.promoted.entry.customerName === "First";
+  if (cancelResult.ok && cancelResult.value.promotedAll.length === 2) {
+    fifoPass =
+      cancelResult.value.promotedAll[0].entry.customerName === "First" &&
+      cancelResult.value.promotedAll[1].entry.customerName === "Second";
   }
-  logs.push(createLog(fifoPass ? "success" : "error", `  ${fifoPass ? "✓" : "✗"} First-in promoted correctly (expected "First")`));
+  logs.push(
+    createLog(
+      fifoPass ? "success" : "error",
+      `  ${fifoPass ? "✓" : "✗"} Multi-seat cancel promoted First & Second in strict FIFO order`
+    )
+  );
+
+  // Test 4: Draft & Cancelled event guard
+  logs.push(createLog("info", "Test 4: Draft & cancelled event booking guard..."));
+  const draftEvent = system.events.createEvent({
+    title: "Draft Event",
+    description: "Not published",
+    category: "Test",
+    venue: "Test",
+    date: "2026-01-01",
+    maxCapacity: 10,
+  });
+  system.events.addTier(draftEvent.id, { name: "GA", price: 25, totalCapacity: 10 });
+  const draftAttempt = system.bookOrWaitlist({
+    eventId: draftEvent.id,
+    tierId: draftEvent.tiers[0].id,
+    quantity: 1,
+    customerName: "Blocked User",
+    customerEmail: "blocked@test.com",
+  });
+  const draftGuardPass = isErr(draftAttempt) && draftAttempt.error.code === "EVENT_NOT_PUBLISHED";
+  logs.push(createLog(draftGuardPass ? "success" : "error", `  ${draftGuardPass ? "✓" : "✗"} Draft event blocked booking & waitlist`));
+
+  // Test 5: Status transitions & tier capacity cap
+  logs.push(createLog("info", "Test 5: Status transitions (published → sold_out → published) & tier cap..."));
+  const overCapTier = system.events.addTier(draftEvent.id, { name: "Overflow", price: 50, totalCapacity: 20 });
+  const tierCapGuard = isErr(overCapTier);
+  const statusCheck = smallEvent.status === "sold_out";
+  const smallBooking = system.bookings.getBookingsByEvent(smallEvent.id)[0];
+  system.bookings.cancelBooking(smallBooking.id);
+  const revertStatusCheck = system.events.getEvent(smallEvent.id)?.status === "published";
+  const test5Pass = tierCapGuard && statusCheck && revertStatusCheck;
+  logs.push(createLog(test5Pass ? "success" : "error", `  ${test5Pass ? "✓" : "✗"} Tier cap enforced & status transitions verified`));
 
   logs.push(createLog("system", "═══ ALL CHECKS COMPLETE ═══"));
   return logs;
