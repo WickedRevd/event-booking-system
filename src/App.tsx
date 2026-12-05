@@ -127,8 +127,8 @@ export default function App() {
               <Activity size={14} className="text-emerald-400" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-white leading-tight">Event Booking System</h1>
-              <p className="text-[10px] text-slate-500 leading-tight">Build 1 — Core Domain Engine</p>
+              <h1 className="text-sm font-bold text-white leading-tight">GIG AND BITES RESOURCES</h1>
+              <p className="text-[10px] text-slate-500 leading-tight">Event Booking System — Core Domain Engine</p>
             </div>
           </div>
 
@@ -208,7 +208,7 @@ export default function App() {
 
         {/* Footer */}
         <footer className="px-5 py-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-slate-600 shrink-0">
-          <span>Capstone Curriculum — Build 1 of 9</span>
+          <span>GIG AND BITES RESOURCES — Event Booking System</span>
           <span className="font-mono">src/core/domain.ts | EventManager + BookingEngine + WaitlistEngine</span>
         </footer>
       </div>
