@@ -1,4 +1,4 @@
-// ─── Domain Visualizer Component ──────────────────────────────────────────────
+// -Domain Visualizer Component ──────────────────────────────────────────────
 // Interactive dashboard: events, bookings, capacity, FIFO waitlist
 
 import { useState, useCallback } from "react";
